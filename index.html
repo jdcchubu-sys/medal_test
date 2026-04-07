@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>メダルテスト実績ダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #f0a500;
+    --accent2: #e05c2a;
+    --accent3: #2ea44f;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --gold: #ffd700;
+    --silver: #c0c0c0;
+    --bronze: #cd7f32;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0d1117 0%, #1a1f2e 50%, #0d1117 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-mark {
+    width: 44px;
+    height: 44px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: #0d1117;
+    flex-shrink: 0;
+  }
+
+  .header-title h1 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+
+  .header-title p {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  /* DATE SELECTOR */
+  .date-selector {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 32px;
+    margin: 24px 32px 0;
+  }
+
+  .date-selector-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .date-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .date-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .date-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .date-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0d1117;
+    font-weight: 700;
+  }
+
+  .date-btn.all-btn {
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border-color: transparent;
+    color: #0d1117;
+    font-weight: 700;
+    padding: 8px 20px;
+  }
+
+  .date-btn.all-btn:hover {
+    opacity: 0.9;
+    color: #0d1117;
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    padding: 24px 32px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* PERIOD LABEL */
+  .period-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .period-label span {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .kpi-card.k1::before { background: var(--accent); }
+  .kpi-card.k2::before { background: var(--accent3); }
+  .kpi-card.k3::before { background: #58a6ff; }
+  .kpi-card.k4::before { background: #bc8cff; }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: 'Oswald', sans-serif;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .kpi-card.k1 .kpi-value { color: var(--accent); }
+  .kpi-card.k2 .kpi-value { color: var(--accent3); }
+  .kpi-card.k3 .kpi-value { color: #58a6ff; }
+  .kpi-card.k4 .kpi-value { color: #bc8cff; }
+
+  .kpi-unit {
+    font-size: 14px;
+    font-weight: 400;
+    margin-left: 4px;
+    color: var(--text-muted);
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 8px;
+  }
+
+  .kpi-sub strong {
+    color: var(--text);
+  }
+
+  /* CHART ROW */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+
+  .chart-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .chart-title::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  .chart-wrap {
+    position: relative;
+    height: 220px;
+  }
+
+  /* 級別 BARS */
+  .kyubetsu-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+
+  .kyu-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .kyu-name {
+    font-size: 12px;
+    color: var(--text-muted);
+    width: 90px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .kyu-bar-wrap {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 22px;
+    overflow: hidden;
+  }
+
+  .kyu-bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #0d1117;
+    transition: width 0.5s ease;
+    min-width: 24px;
+  }
+
+  .kyu-count {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    width: 28px;
+    text-align: right;
+  }
+
+  /* TEACHER RANKING */
+  .teacher-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+
+  .teacher-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .teacher-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--surface2);
+    border-radius: 8px;
+    border: 1px solid transparent;
+    transition: border-color 0.15s;
+  }
+
+  .teacher-row:hover {
+    border-color: var(--border);
+  }
+
+  .teacher-rank {
+    font-family: 'Oswald', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: var(--silver); }
+  .rank-3 { color: var(--bronze); }
+  .rank-other { color: var(--text-muted); font-size: 13px; }
+
+  .teacher-name {
+    flex: 1;
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .teacher-bar-wrap {
+    width: 80px;
+    background: var(--bg);
+    border-radius: 3px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .teacher-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width 0.5s ease;
+  }
+
+  .teacher-amount {
+    font-family: 'Oswald', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    width: 64px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* TREND SECTION */
+  .trend-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+
+  .trend-wrap {
+    position: relative;
+    height: 200px;
+  }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .chart-row { grid-template-columns: 1fr; }
+    .teacher-grid { grid-template-columns: 1fr; }
+    .main { padding: 16px; }
+    .date-selector { margin: 16px 16px 0; padding: 16px; }
+    .header { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo-mark">JDC</div>
+    <div class="header-title">
+      <h1>MEDAL TEST DASHBOARD</h1>
+      <p>メダルテスト実績表個別料金 ／ JDC中部</p>
+    </div>
+  </div>
+</header>
+
+<div class="date-selector">
+  <div class="date-selector-label">実施日を選択</div>
+  <div class="date-buttons" id="dateBtns"></div>
+</div>
+
+<main class="main">
+  <div class="period-label" id="periodLabel"></div>
+
+  <!-- KPI -->
+  <div class="kpi-grid">
+    <div class="kpi-card k1">
+      <div class="kpi-label">受験者数</div>
+      <div class="kpi-value" id="kpi-exam"><span id="v-exam">—</span><span class="kpi-unit">名</span></div>
+      <div class="kpi-sub" id="kpi-exam-sub"></div>
+    </div>
+    <div class="kpi-card k2">
+      <div class="kpi-label">合格者数 / 合格率</div>
+      <div class="kpi-value"><span id="v-pass">—</span><span class="kpi-unit">名</span></div>
+      <div class="kpi-sub" id="kpi-pass-sub"></div>
+    </div>
+    <div class="kpi-card k3">
+      <div class="kpi-label">受験料売上</div>
+      <div class="kpi-value"><span id="v-sales">—</span><span class="kpi-unit">円</span></div>
+      <div class="kpi-sub" id="kpi-sales-sub"></div>
+    </div>
+    <div class="kpi-card k4">
+      <div class="kpi-label">新規登録者数</div>
+      <div class="kpi-value"><span id="v-new">—</span><span class="kpi-unit">名</span></div>
+      <div class="kpi-sub" id="kpi-new-sub"></div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="chart-row">
+    <div class="chart-card">
+      <div class="chart-title">種目別売上</div>
+      <div class="chart-wrap">
+        <canvas id="danceChart"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">級別受験者数</div>
+      <div class="kyubetsu-bars" id="kyuBars"></div>
+    </div>
+  </div>
+
+  <!-- TREND (shown only on 全期間) -->
+  <div class="trend-section" id="trendSection" style="display:none;">
+    <div class="chart-title">受験者数・売上推移</div>
+    <div class="trend-wrap">
+      <canvas id="trendChart"></canvas>
+    </div>
+  </div>
+
+  <!-- TEACHER RANKING -->
+  <div class="teacher-section">
+    <div class="chart-title">担当教師 売上ランキング TOP20</div>
+    <div class="teacher-grid" id="teacherGrid"></div>
+  </div>
+</main>
+
+<footer class="footer">JDC中部 メダルテスト実績ダッシュボード &nbsp;|&nbsp; データ出典: メダル実績表個別料金</footer>
+
+<script>
+const RAW = {"2025/02/09":{"受験者数":39,"合格者数":19,"新規登録者数":7,"売上合計":108500,"級別":{"1級":4,"2級":10,"3級":12,"S･ﾌｧｲﾅﾙ級":1,"ｺﾞ-ﾙﾄﾞ級":3,"ｼﾙﾊﾞ-級":5,"ﾌﾞﾛﾝｽﾞ級":4},"種目別":{"C":13500,"F":11500,"J":5500,"P":8000,"Q":21000,"R":8500,"S":7500,"T":18500,"W":14500},"教師別":{"田中　弘昭":10500,"瀬内  孝幸":8500,"新美　一輝":6000,"瀬内千枝子":6000,"松岡　有紀":5500,"松永　卓也":5000,"新海きみ子":5000,"川澄　清香":5000,"岩本　憲幸":4500,"尾崎　真春":4500,"髙橋　知靖":4000,"金原　亮司":4000,"柴田　真希":4000,"松岡  憲昭":4000,"小西　雅司":4000,"馬渕　紳行":4000,"伊藤　陽子":3000,"太田　雅士":3000,"芦澤　秀子":3000,"石川　捺捺":3000}},"2025/04/20":{"受験者数":26,"合格者数":12,"新規登録者数":6,"売上合計":114500,"級別":{"1級":2,"2級":6,"3級":7,"S･ﾌｧｲﾅﾙ級":2,"ｺﾞ-ﾙﾄﾞ級":5,"ｼﾙﾊﾞ-級":2,"ﾌｧｲﾅﾙ級":1,"ﾌﾞﾛﾝｽﾞ級":3},"種目別":{"C":19000,"F":4500,"J":13000,"P":2000,"Q":8500,"R":29000,"S":6000,"T":14500,"W":18000},"教師別":{"明石　沙織":42000,"伊藤　徹":9500,"寺島　裕希":9500,"太田　雅士":9000,"佐野  和美":8000,"小西　雅司":6000,"松永　武志":5000,"馬渕　真弓":4000,"馬渕　紳行":4000,"田﨑　義政":4000,"芦澤　秀子":3000,"佐野　智一":2500,"新海きみ子":2000,"寺島　貴信":2000,"清水佳奈子":2000,"本多　直示":2000}},"2025/06/22":{"受験者数":54,"合格者数":30,"新規登録者数":6,"売上合計":183000,"級別":{"1級":6,"2級":10,"3級":19,"S･ﾌｧｲﾅﾙ級":3,"ｺﾞ-ﾙﾄﾞ級":2,"ｼﾙﾊﾞ-級":8,"ﾌﾞﾛﾝｽﾞ級":7},"種目別":{"C":17250,"F":10250,"J":11250,"P":12500,"Q":27000,"R":19000,"S":11500,"T":46250,"W":28000},"教師別":{"明石　沙織":30000,"佐野　智一":22000,"柴田　真希":18000,"瀬内千枝子":10000,"松岡　和子":9000,"川澄　清香":8000,"田中　弘昭":8000,"新美　一輝":7000,"小森　康裕":6500,"小西　雅司":5000,"佐藤　有里":4500,"佐藤　陽介":4500,"新海きみ子":4000,"佐野  和美":4000,"西田　克義":4000,"伊藤　陽子":3000,"髙橋　知靖":3000,"柴田　綾子":3000,"澤田　健一":3000,"松永　武志":2500}},"2025/08/10":{"受験者数":28,"合格者数":7,"新規登録者数":5,"売上合計":76000,"級別":{"1級":4,"2級":6,"3級":7,"S･ﾌｧｲﾅﾙ級":2,"ｺﾞ-ﾙﾄﾞ級":2,"ｼﾙﾊﾞ-級":6,"ﾌﾞﾛﾝｽﾞ級":1},"種目別":{"C":6000,"F":6500,"J":2000,"P":1000,"Q":8500,"R":21000,"S":6500,"T":14000,"W":10500},"教師別":{"佐野　智一":10000,"佐野  和美":7000,"馬渕　紳行":5000,"安藤　裕一":4500,"尾崎　真春":4500,"柴田　真希":4500,"松岡　和子":4500,"小森　康裕":4000,"石川　捺捺":3000,"寺島　裕希":3000,"西田　克義":3000,"田中　弘昭":2500,"本多　直示":2500,"伊藤　陽子":2000,"瀬内千枝子":2000,"清水佳奈子":2000,"平岩　英里":2000,"新海きみ子":2000,"芦澤　秀子":2000,"金原　亮司":2000}},"2025/10/12":{"受験者数":28,"合格者数":10,"新規登録者数":0,"売上合計":65500,"級別":{"1級":6,"2級":8,"3級":4,"S･ﾌｧｲﾅﾙ級":1,"ｺﾞ-ﾙﾄﾞ級":4,"ｼﾙﾊﾞ-級":3,"ﾌﾞﾛﾝｽﾞ級":2},"種目別":{"C":13000,"F":8000,"J":1000,"P":6500,"Q":6250,"R":10750,"S":6750,"T":7000,"W":6250},"教師別":{"田中　弘昭":8000,"佐野　智一":6000,"田﨑　義政":6000,"伊藤　徹":5000,"佐藤　有里":4500,"新美　一輝":2500,"松岡　有紀":2500,"柴田　真希":2500,"松永　卓也":2500,"伊藤　陽子":2000,"太田　雅士":2000,"佐野  和美":2000,"小西　揚子":2000,"寺島　裕希":2000,"松岡　和子":2000,"杉浦　里美":2000,"平岩　英里":2000,"川澄　清香":2000,"小森　康裕":2000,"西田　克義":2000}},"2025/11/30":{"受験者数":20,"合格者数":11,"新規登録者数":0,"売上合計":95000,"級別":{"1級":1,"2級":6,"3級":3,"S･ﾌｧｲﾅﾙ級":2,"ｺﾞ-ﾙﾄﾞ級":3,"ｼﾙﾊﾞ-級":3,"ﾌｧｲﾅﾙ級":1,"ﾌﾞﾛﾝｽﾞ級":2},"種目別":{"C":2000,"F":25000,"J":1000,"P":1000,"Q":22250,"R":3000,"S":2000,"T":18500,"Vw":4500,"W":15750},"教師別":{"明石　沙織":48000,"佐野　智一":9000,"寺島　裕希":6000,"馬渕　紳行":6000,"太田　雅士":4500,"新美　一輝":4500,"小西　雅司":4000,"松永　武志":2500,"佐野  和美":2500,"小森　康裕":2000,"新海きみ子":2000,"清水佳奈子":2000,"西田　克義":2000}},"2026/02/08":{"受験者数":44,"合格者数":19,"新規登録者数":9,"売上合計":121000,"級別":{"1級":6,"2級":14,"3級":11,"S･ﾌｧｲﾅﾙ級":3,"ｺﾞ-ﾙﾄﾞ級":2,"ｼﾙﾊﾞ-級":5,"ﾌﾞﾛﾝｽﾞ級":4},"種目別":{"C":16250,"F":17000,"J":4250,"P":6000,"Q":11500,"R":13250,"S":9250,"T":22500,"Vw":4500,"W":16500},"教師別":{"新美　一輝":14000,"松岡　和子":9500,"柴田　真希":8500,"瀬内千枝子":8000,"川澄　清香":7000,"佐野　智一":6000,"田中　弘昭":5500,"永原　由貴":5000,"芦澤　秀子":5000,"馬渕　真弓":5000,"金原　亮司":5000,"尾崎　真春":4500,"安藤　裕一":4500,"西田　克義":4000,"平柳　諒悟":3000,"寺島　裕希":3000,"石川　捺捺":2500,"本多　直示":2500,"松永　卓也":2500,"新海　晋也":2000}},"2026/04/19":{"受験者数":21,"合格者数":6,"新規登録者数":2,"売上合計":82500,"級別":{"1級":1,"2級":5,"3級":5,"S･ﾌｧｲﾅﾙ級":2,"ｺﾞ-ﾙﾄﾞ級":1,"ｼﾙﾊﾞ-級":5,"ﾌｧｲﾅﾙ級":1,"ﾌﾞﾛﾝｽﾞ級":2},"種目別":{"F":8500,"J":5000,"P":2000,"Q":6750,"R":17500,"S":16500,"T":11000,"Vw":4500,"W":10750},"教師別":{"明石　沙織":24000,"伊藤　徹":14000,"太田　雅士":9000,"竹内　大祐":6000,"佐野　智一":6000,"馬渕　紳行":6000,"岡　俊宏":3000,"西田　克義":3000,"岡　瑞紀":3000,"馬渕　真弓":2500,"伊藤　陽子":2000,"清水佳奈子":2000,"新海きみ子":2000}}};
+
+const DATES = Object.keys(RAW);
+const DANCE_LABELS = {C:'チャチャチャ',F:'フォックス',J:'ジャイブ',P:'パソ',Q:'クイック',R:'ルンバ',S:'サンバ',T:'タンゴ',Vw:'ヴィエナ',W:'ワルツ'};
+const KYU_ORDER = ['3級','2級','1級','ブロンズ級','シルバー級','ゴールド級','ファイナル級','S・ファイナル級'];
+const KYU_MAP = {'3級':'3級','2級':'2級','1級':'1級','ﾌﾞﾛﾝｽﾞ級':'ブロンズ級','ｼﾙﾊﾞ-級':'シルバー級','ｺﾞ-ﾙﾄﾞ級':'ゴールド級','ﾌｧｲﾅﾙ級':'ファイナル級','S･ﾌｧｲﾅﾙ級':'S・ファイナル級'};
+const KYU_COLORS = {'3級':'#58a6ff','2級':'#79c0ff','1級':'#a5d6ff','ブロンズ級':'#cd7f32','シルバー級':'#c0c0c0','ゴールド級':'#ffd700','ファイナル級':'#f0a500','S・ファイナル級':'#e05c2a'};
+
+let danceChart = null, trendChart = null;
+let currentSelected = null; // null = all
+
+function mergeData(dates) {
+  const merged = { 受験者数:0, 合格者数:0, 新規登録者数:0, 売上合計:0, 級別:{}, 種目別:{}, 教師別:{} };
+  dates.forEach(d => {
+    const r = RAW[d];
+    merged.受験者数 += r.受験者数;
+    merged.合格者数 += r.合格者数;
+    merged.新規登録者数 += r.新規登録者数;
+    merged.売上合計 += r.売上合計;
+    Object.entries(r.級別).forEach(([k,v]) => merged.級別[k] = (merged.級別[k]||0)+v);
+    Object.entries(r.種目別).forEach(([k,v]) => merged.種目別[k] = (merged.種目別[k]||0)+v);
+    Object.entries(r.教師別).forEach(([k,v]) => merged.教師別[k] = (merged.教師別[k]||0)+v);
+  });
+  return merged;
+}
+
+function fmt(n) { return n.toLocaleString('ja-JP'); }
+
+function render(selectedDate) {
+  const isAll = selectedDate === null;
+  const activeDates = isAll ? DATES : [selectedDate];
+  const d = mergeData(activeDates);
+
+  // Period label
+  if (isAll) {
+    document.getElementById('periodLabel').innerHTML = `表示期間：<span>全期間（${DATES[0]} 〜 ${DATES[DATES.length-1]}）累計</span>`;
+  } else {
+    document.getElementById('periodLabel').innerHTML = `表示期間：<span>${selectedDate}</span>`;
+  }
+
+  // KPIs
+  const passRate = d.受験者数 > 0 ? (d.合格者数/d.受験者数*100).toFixed(1) : '—';
+  document.getElementById('v-exam').textContent = fmt(d.受験者数);
+  document.getElementById('v-pass').textContent = fmt(d.合格者数);
+  document.getElementById('v-sales').textContent = fmt(d.売上合計);
+  document.getElementById('v-new').textContent = fmt(d.新規登録者数);
+
+  document.getElementById('kpi-pass-sub').innerHTML = `合格率 <strong>${passRate}%</strong>`;
+  document.getElementById('kpi-exam-sub').innerHTML = isAll ? `${DATES.length}回開催の合計` : '';
+  document.getElementById('kpi-sales-sub').innerHTML = isAll ? `平均 <strong>${fmt(Math.round(d.売上合計/DATES.length))}円/回</strong>` : '';
+  document.getElementById('kpi-new-sub').innerHTML = d.受験者数 > 0 ? `新規率 <strong>${(d.新規登録者数/d.受験者数*100).toFixed(1)}%</strong>` : '';
+
+  // Dance chart
+  const dances = Object.keys(d.種目別).sort((a,b) => d.種目別[b]-d.種目別[a]);
+  const danceValues = dances.map(k => d.種目別[k]);
+  const danceLabels = dances.map(k => DANCE_LABELS[k]||k);
+  const danceColors = ['#f0a500','#e05c2a','#ffd700','#58a6ff','#3fb950','#a5d6ff','#bc8cff','#ff7b72','#79c0ff','#d2a679'];
+
+  if (danceChart) danceChart.destroy();
+  const ctx = document.getElementById('danceChart').getContext('2d');
+  danceChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: danceLabels,
+      datasets: [{
+        data: danceValues,
+        backgroundColor: danceColors.slice(0, dances.length),
+        borderRadius: 4,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `¥${fmt(ctx.raw)}` } }
+      },
+      scales: {
+        x: { ticks: { color: '#8b949e', font:{size:11} }, grid: { color: '#21262d' } },
+        y: { ticks: { color: '#8b949e', font:{size:10}, callback: v => '¥'+fmt(v) }, grid: { color: '#21262d' } }
+      }
+    }
+  });
+
+  // 級別 bars
+  const kyuContainer = document.getElementById('kyuBars');
+  kyuContainer.innerHTML = '';
+  const kyuMapped = {};
+  Object.entries(d.級別).forEach(([k,v]) => {
+    const label = KYU_MAP[k]||k;
+    kyuMapped[label] = (kyuMapped[label]||0)+v;
+  });
+  const maxKyu = Math.max(...Object.values(kyuMapped), 1);
+  const kyuSorted = Object.entries(kyuMapped).sort((a,b)=>b[1]-a[1]);
+  kyuSorted.forEach(([k,v]) => {
+    const pct = (v/maxKyu*100).toFixed(1);
+    const color = KYU_COLORS[k] || '#8b949e';
+    kyuContainer.innerHTML += `
+      <div class="kyu-row">
+        <div class="kyu-name">${k}</div>
+        <div class="kyu-bar-wrap">
+          <div class="kyu-bar" style="width:${pct}%;background:${color}">${v}</div>
+        </div>
+        <div class="kyu-count">${v}</div>
+      </div>`;
+  });
+
+  // Trend chart (all only)
+  const trendSection = document.getElementById('trendSection');
+  if (isAll) {
+    trendSection.style.display = '';
+    if (trendChart) trendChart.destroy();
+    const tCtx = document.getElementById('trendChart').getContext('2d');
+    trendChart = new Chart(tCtx, {
+      type: 'line',
+      data: {
+        labels: DATES.map(d => d.replace('20','').replace('/0','/').replace(/^(\d{2})\//,'$1/')),
+        datasets: [
+          {
+            label: '受験者数',
+            data: DATES.map(d => RAW[d].受験者数),
+            borderColor: '#f0a500', backgroundColor: 'rgba(240,165,0,0.1)',
+            tension: 0.3, fill: true, yAxisID: 'y1', pointRadius: 5, pointHoverRadius: 7
+          },
+          {
+            label: '売上（万円）',
+            data: DATES.map(d => Math.round(RAW[d].売上合計/10000*10)/10),
+            borderColor: '#58a6ff', backgroundColor: 'rgba(88,166,255,0.05)',
+            tension: 0.3, fill: false, yAxisID: 'y2', pointRadius: 5, pointHoverRadius: 7, borderDash: [4,2]
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#8b949e', font:{size:11} } } },
+        scales: {
+          x: { ticks: { color: '#8b949e', font:{size:11} }, grid: { color: '#21262d' } },
+          y1: { position:'left', ticks: { color: '#f0a500', font:{size:10} }, grid: { color: '#21262d' }, title:{display:true,text:'受験者数',color:'#f0a500',font:{size:10}} },
+          y2: { position:'right', ticks: { color: '#58a6ff', font:{size:10}, callback: v=>`${v}万` }, grid: { display:false }, title:{display:true,text:'売上',color:'#58a6ff',font:{size:10}} }
+        }
+      }
+    });
+  } else {
+    trendSection.style.display = 'none';
+    if (trendChart) { trendChart.destroy(); trendChart = null; }
+  }
+
+  // Teacher ranking
+  const teacherSorted = Object.entries(d.教師別).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  const maxTeacher = teacherSorted[0]?.[1] || 1;
+  const grid = document.getElementById('teacherGrid');
+  grid.innerHTML = '';
+  teacherSorted.forEach(([name, amt], i) => {
+    const rank = i+1;
+    const rankClass = rank===1?'rank-1':rank===2?'rank-2':rank===3?'rank-3':'rank-other';
+    const rankDisplay = rank<=3 ? ['�','�','�'][rank-1] : rank;
+    const barPct = (amt/maxTeacher*100).toFixed(1);
+    grid.innerHTML += `
+      <div class="teacher-row">
+        <div class="teacher-rank ${rankClass}">${rankDisplay}</div>
+        <div class="teacher-name">${name}</div>
+        <div class="teacher-bar-wrap"><div class="teacher-bar" style="width:${barPct}%"></div></div>
+        <div class="teacher-amount">¥${fmt(amt)}</div>
+      </div>`;
+  });
+}
+
+// Build date buttons
+const btnContainer = document.getElementById('dateBtns');
+const allBtn = document.createElement('button');
+allBtn.className = 'date-btn all-btn active';
+allBtn.textContent = '全期間（累計）';
+allBtn.onclick = () => {
+  currentSelected = null;
+  document.querySelectorAll('.date-btn').forEach(b=>b.classList.remove('active'));
+  allBtn.classList.add('active');
+  render(null);
+};
+btnContainer.appendChild(allBtn);
+
+DATES.forEach(d => {
+  const btn = document.createElement('button');
+  btn.className = 'date-btn';
+  btn.textContent = d;
+  btn.onclick = () => {
+    currentSelected = d;
+    document.querySelectorAll('.date-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render(d);
+  };
+  btnContainer.appendChild(btn);
+});
+
+// Initial render
+render(null);
+</script>
+</body>
+</html>
